@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>App Học Từ Vựng Flashcard Pro</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --bg: #f5f7fa;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 10px;
+            color: var(--dark);
+        }
+
+        .container { max-width: 500px; margin: 0 auto; padding-bottom: 40px; }
+        h1 { text-align: center; font-size: 22px; margin: 15px 0; }
+
+        /* Tabs Navigation */
+        .tabs { display: flex; background: #e0e6ed; padding: 5px; border-radius: 25px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1; padding: 12px 5px; border: none; background: none; 
+            font-size: 14px; font-weight: bold; color: #7f8c8d; cursor: pointer; 
+            border-radius: 20px; transition: 0.2s; text-align: center;
+        }
+        .tab-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+        .tab-content { display: none; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .tab-content.active { display: block; }
+
+        /* Flashcard Styles */
+        .mode-banner { text-align: center; font-weight: bold; padding: 8px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
+        .mode-main { background: #e3f2fd; color: #0d47a1; }
+        .mode-forgot { background: #ffebee; color: #c62828; }
+
+        .flashcard-container { display: flex; flex-direction: column; align-items: center; margin: 20px 0; }
+        .flashcard { width: 100%; max-width: 340px; height: 240px; perspective: 1000px; cursor: pointer; }
+        .card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.4s; }
+        .flashcard.flipped .card-inner { transform: rotateY(180deg); }
+        
+        .card-front, .card-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 15px; padding: 20px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .card-front { background: white; color: var(--primary); border: 2px solid var(--primary); font-size: 32px; font-weight: bold; }
+        .card-back { background: var(--primary); color: white; transform: rotateY(180deg); font-size: 20px; font-weight: 500; }
+
+        /* Nút công cụ dịch và sửa trên thẻ */
+        .card-tools { margin-top: 15px; width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .dict-links { font-size: 13px; display: flex; gap: 10px; }
+        .dict-links a { color: #fff; text-decoration: underline; opacity: 0.9; font-weight: bold; }
+        .btn-edit-inline {
+            background: rgba(255, 255, 255, 0.25); color: white; border: 1px solid white;
+            padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer; font-weight: bold;
+        }
+        .btn-edit-inline:hover { background: white; color: var(--primary); }
+
+        /* Nút chức năng chính */
+        .btn-group { display: flex; width: 100%; max-width: 340px; gap: 15px; margin-top: 25px; }
+        .btn {
+            flex: 1; padding: 15px; border: none; border-radius: 12px; font-size: 16px; 
+            font-weight: bold; cursor: pointer; transition: transform 0.1s; text-align: center;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-secondary { background: #7f8c8d; color: white; width: 100%; margin-top: 15px; }
+
+        /* Form nhập liệu */
+        textarea {
+            width: 100%; height: 130px; padding: 12px; border: 1px solid #ccc; 
+            border-radius: 8px; font-size: 15px; margin-bottom: 12px; resize: none; font-family: inherit;
+        }
+        .help-text { font-size: 13px; color: #7f8c8d; margin-bottom: 12px; line-height: 1.4; }
+        .list-preview { max-height: 180px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 8px; font-size: 14px; }
+        .list-item { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+        
+        /* Popup sửa từ nhanh */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+        }
+        .modal-content { background: white; padding: 20px; border-radius: 15px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .modal-content h3 { margin-top: 0; color: var(--dark); }
+        .modal-content input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; margin-bottom: 15px; }
+        .modal-actions { display: flex; gap: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Học Tiếng Anh Mỗi Ngày</h1>
+
+    <!-- Tabs Header -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('study')">Học Từ</button>
+        <button class="tab-btn" onclick="switchTab('add')">Thêm Nhanh</button>
+        <button class="tab-btn" onclick="switchTab('fix')">Lỗi Dịch (<span id="err-badge">0</span>)</button>
+    </div>
+
+    <!-- TAB 1: MÀN HÌNH HỌC FLASHCARD -->
+    <div id="tab-study" class="tab-content active">
+        <div id="mode-text" class="mode-banner mode-main">Chế độ: Danh sách chính</div>
+        <div id="progress-text" style="text-align: center; font-size: 13px; color: #7f8c8d; margin-bottom: 5px;">Đang tải...</div>
+
+        <div class="flashcard-container">
+            <div class="flashcard" id="card" onclick="this.classList.toggle('flipped')">
+                <div class="card-inner">
+                    <!-- Mặt trước: Từ tiếng Anh -->
+                    <div class="card-front" id="card-en">Bấm "Thêm Nhanh" để nhập từ</div>
+                    <!-- Mặt sau: Nghĩa và bộ công cụ tương tác -->
+                    <div class="card-back">
+                        <div id="card-vi" style="font-weight: 500; margin-bottom: 10px; padding: 0 10px;">Nghĩa tiếng Việt</div>
+                        <div class="card-tools" onclick="event.stopPropagation()">
+                            <button class="btn-edit-inline" onclick="openEditModal()">✏️ Sửa sai nghĩa</button>
+                            <div class="dict-links">
+                                <a id="lnk-gg" target="_blank" href="#">[Google Dịch]</a>
+                                <a id="lnk-cam" target="_blank" href="#">[Cambridge]</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-danger" onclick="actionForgot(event)">Chưa nhớ</button>
+                <button class="btn btn-success" onclick="actionNext(event)">Tiếp theo</button>
+            </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="toggleStudyMode()">Đổi chế độ học (Chính / Chưa nhớ)</button>
+    </div>
+
+    <!-- TAB 2: THÊM TỪ VỰNG SIÊU TỐC -->
+    <div id="tab-add" class="tab-content">
+        <h3>Thêm Từ Vựng Nhanh</h3>
+        <p class="help-text">
+            Nhập các từ tiếng Anh. Ngăn cách nhau hoàn toàn bằng chữ <b>"xuống dòng"</b> công thức.<br>
+            <i>Ví dụ: and xuống dòng but xuống dòng right</i>
+        </p>
+        <textarea id="input-raw" placeholder="and xuống dòng but xuống dòng right"></textarea>
+        <button class="btn btn-success" style="width:100%" id="btn-process" onclick="handleImport()">Tự Động Tra Từ Điển</button>
+
+        <h4 style="margin-top:20px;">Danh sách từ vựng hiện tại (<span id="total-words">0</span>):</h4>
+        <div class="list-preview" id="main-list-preview"></div>
+    </div>
+
+    <!-- TAB 3: KHẮC PHỤC LỖI TỪ KHÔNG DỊCH ĐƯỢC -->
+    <div id="tab-fix" class="tab-content">
+        <h3>Sửa Từ Chưa Dịch Được</h3>
+        <p class="help-text">Nhập nghĩa thủ công cho các từ hệ thống không tự dịch được, ngăn cách các nghĩa bằng cụm "xuống dòng".</p>
+        
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1;">
+                <label style="font-size:12px; font-weight:bold;">Từ chưa dịch:</label>
+                <textarea id="fix-en" readonly style="background:#eef2f3; font-size:13px; color:#555;"></textarea>
+            </div>
+            <div style="flex:1;">
+                <label style="font-size:12px; font-weight:bold;">Nhập nghĩa tương ứng:</label>
+                <textarea id="fix-vi" placeholder="chai xuống dòng dị ứng" style="font-size:13px;"></textarea>
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="handleFixManual()">Cập Nhật Nghĩa Thủ Công</button>
+    </div>
+</div>
+
+<!-- POPUP (MODAL) SỬA NGHĨA TRỰC TIẾP KHI ĐANG HỌC -->
+<div class="modal" id="edit-modal">
+    <div class="modal-content">
+        <h3 id="edit-modal-title">Sửa nghĩa từ: </h3>
+        <label style="font-size: 13px; color:#666; display:block; margin-bottom: 5px;">Nhập lại nghĩa đúng (các nghĩa cách nhau bằng dấu phẩy):</label>
+        <input type="text" id="edit-modal-input" placeholder="Ví dụ: bên phải, đúng, quyền">
+        <div class="modal-actions">
+            <button class="btn" style="background:#bdc3c7; color:white; padding:10px;" onclick="closeEditModal()">Hủy</button>
+            <button class="btn btn-success" style="padding:10px;" onclick="saveInlineEdit()">Lưu thay đổi</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Khởi tạo và đồng bộ LocalStorage (lưu trữ trên trình duyệt)
+    let dbMain = JSON.parse(localStorage.getItem('dbMain')) || [];
+    let dbForgot = JSON.parse(localStorage.getItem('dbForgot')) || [];
+    let dbError = JSON.parse(localStorage.getItem('dbError')) || [];
+
+    let pool = []; // Pool lưu trữ các từ ngẫu nhiên trong vòng học này
+    let currentIndex = -1;
+    let isForgotMode = false;
+
+    window.onload = function() {
+        refreshUI();
+        initSession();
+    };
+
+    function switchTab(target) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(`tab-${target}`).classList.add('active');
+        event.currentTarget.classList.add('active');
+
+        if(target === 'study') initSession();
+        if(target === 'fix') loadFixTab();
+    }
+
+    // --- CHỨC NĂNG THÊM TỪ VỰNG TỰ ĐỘNG ---
+    async function handleImport() {
+        let rawText = document.getElementById('input-raw').value.trim();
+        if(!rawText) return alert("Vui lòng gõ danh sách từ vựng!");
+
+        // Chuẩn hóa bộ lọc chữ "xuống dòng" thành dấu ngắt dòng thực tế \n
+        let cleanText = rawText.replace(/"xuống dòng"/gi, "\n")
+                               .replace(/xuống dòng/gi, "\n");
+
+        let words = cleanText.split('\n').map(w => w.trim()).filter(w => w.length > 0);
+        if(words.length === 0) return;
+
+        let btn = document.getElementById('btn-process');
+        btn.disabled = true;
+        btn.innerText = "Hệ thống đang dịch tự động...";
+
+        for(let word of words) {
+            // Không nạp lại nếu từ tiếng Anh đã tồn tại trong danh sách chính
+            if(dbMain.some(item => item.en.toLowerCase() === word.toLowerCase())) continue;
+
+            let vi = await translateAPI(word);
+
+            // Kiểm tra và khắc phục lỗi no translation available
+            if(!vi || vi.toLowerCase().includes("no translation") || vi.toLowerCase() === word.toLowerCase()) {
+                if(!dbError.includes(word)) dbError.push(word);
+            } else {
+                dbMain.push({ en: word, vi: vi });
+            }
+        }
+
+        saveToStorage();
+        refreshUI();
+        document.getElementById('input-raw').value = "";
+        btn.disabled = false;
+        btn.innerText = "Tự Động Tra Từ Điển";
+        alert("Đã thêm thành công!");
+        switchTab('study');
+    }
+
+    async function translateAPI(word) {
+        try {
+            let res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|vi`);
+            let data = await res.json();
+            if(data.responseData && data.responseData.translatedText) {
+                return data.responseData.translatedText.trim().toLowerCase();
+            }
+            return null;
+        } catch(e) {
+            return null;
+        }
+    }
+
+    // --- THUẬT TOÁN ĐIỀU HƯỚNG VÀ LẶP LẠI KHÔNG TRÙNG ---
+    function initSession() {
+        let currentSource = isForgotMode ? dbForgot : dbMain;
+        
+        let banner = document.getElementById('mode-text');
+        if(isForgotMode) {
+            banner.innerText = "Chế độ: TỪ VỰNG CHƯA NHỚ";
+            banner.className = "mode-banner mode-forgot";
+        } else {
+            banner.innerText = "Chế độ: DANH SÁCH CHÍNH";
+            banner.className = "mode-banner mode-main";
+        }
+
+        // Tạo mới pool học ngẫu nhiên không trùng nếu pool cũ đã rỗng
+        if(pool.length === 0 && currentSource.length > 0) {
+            pool = [...currentSource];
+            shuffle(pool);
+        }
+
+        renderCard();
+    }
+
+    function renderCard() {
+        let cardEl = document.getElementById('card');
+        cardEl.classList.remove('flipped');
+
+        if(pool.length === 0) {
+            document.getElementById('card-en').innerText = "Đã hết từ vựng!";
+            document.getElementById('card-vi').innerText = "Vui lòng thêm từ mới hoặc chọn chế độ khác.";
+            document.getElementById('progress-text').innerText = "Còn lại: 0 từ";
+            currentIndex = -1;
+            return;
+        }
+
+        document.getElementById('progress-text').innerText = `Còn lại trong lượt: ${pool.length} từ`;
+        currentIndex = 0; 
+        let item = pool[currentIndex];
+
+        document.getElementById('card-en').innerText = item.en;
+        document.getElementById('card-vi').innerText = item.vi;
+
+        // Tích hợp Deep Link kết nối với các ứng dụng / nền tảng dịch thuật chuyên sâu bên ngoài
+        document.getElementById('lnk-gg').href = `https://translate.google.com/?sl=en&tl=vi&text=${encodeURIComponent(item.en)}&op=translate`;
+        document.getElementById('lnk-cam').href = `https://dictionary.cambridge.org/vi/dictionary/english-vietnamese/${encodeURIComponent(item.en)}`;
+    }
+
+    function actionNext(e) {
+        if(e) e.stopPropagation();
+        if(currentIndex === -1 || pool.length === 0) return;
+
+        // Loại bỏ từ đã thuộc ra khỏi hàng chờ pool của lượt này (không lo trùng lặp)
+        pool.splice(currentIndex, 1);
+
+        // Khi đi hết danh sách, tự động kích hoạt tuần hoàn lại từ đầu
+        if(pool.length === 0) {
+            let currentSource = isForgotMode ? dbForgot : dbMain;
+            if(currentSource.length > 0) {
+                pool = [...currentSource];
+                shuffle(pool);
+                alert("Chúc mừng! Bạn đã hoàn thành bộ thẻ. Hệ thống đang trộn lại danh sách học.");
+            }
+        }
+        renderCard();
+    }
+
+    function actionForgot(e) {
+        if(e) e.stopPropagation();
+        if(currentIndex === -1 || pool.length === 0) return;
+
+        let item = pool[currentIndex];
+
+        // Lưu bản sao từ vựng vào kho "Chưa nhớ" (nếu chưa tồn tại)
+        if(!dbForgot.some(x => x.en.toLowerCase() === item.en.toLowerCase())) {
+            dbForgot.push(item);
+            saveToStorage();
+        }
+
+        // Chuyển sang thẻ ngẫu nhiên tiếp theo ngay lập tức
+        pool.splice(currentIndex, 1);
+        if(pool.length === 0) {
+            let currentSource = isForgotMode ? dbForgot : dbMain;
+            if(currentSource.length > 0) { pool = [...currentSource]; shuffle(pool); }
+        }
+        renderCard();
+    }
+
+    function toggleStudyMode() {
+        isForgotMode = !isForgotMode;
+        pool = []; 
+        initSession();
+    }
+
+    // --- CHỨC NĂNG SỬA TRỰC TIẾP NGHĨA SAI KHI ĐANG HỌC ---
+    function openEditModal() {
+        if(currentIndex === -1 || pool.length === 0) return;
+        let item = pool[currentIndex];
+        document.getElementById('edit-modal-title').innerText = `Sửa nghĩa từ: "${item.en}"`;
+        document.getElementById('edit-modal-input').value = item.vi;
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+        document.getElementById('edit-modal').style.display = 'none';
+    }
+
+    function saveInlineEdit() {
+        let newVi = document.getElementById('edit-modal-input').value.trim();
+        if(!newVi) return alert("Vui lòng không bỏ trống phần dịch nghĩa!");
+
+        let currentWord = pool[currentIndex].en;
+
+        // 1. Cập nhật nghĩa mới trong pool đang học
+        pool[currentIndex].vi = newVi;
+
+        // 2. Cập nhật nghĩa mới trong Danh sách chính (dbMain)
+        let mainIdx = dbMain.findIndex(x => x.en.toLowerCase() === currentWord.toLowerCase());
+        if(mainIdx !== -1) dbMain[mainIdx].vi = newVi;
+
+        // 3. Cập nhật nghĩa mới trong Danh sách chưa nhớ (dbForgot) nếu có
+        let forgotIdx = dbForgot.findIndex(x => x.en.toLowerCase() === currentWord.toLowerCase());
+        if(forgotIdx !== -1) dbForgot[forgotIdx].vi = newVi;
+
+        saveToStorage();
+        refreshUI();
+        document.getElementById('card-vi').innerText = newVi;
+        closeEditModal();
+    }
+
+    // --- SỬA THỦ CÔNG CÁC TỪ LỖI KHÔNG DỊCH ĐƯỢC ---
+    function loadFixTab() {
+        document.getElementById('fix-en').value = dbError.join('\n"xuống dòng"\n');
+        document.getElementById('fix-vi').value = "";
+    }
+
+    function handleFixManual() {
+        let rawVi = document.getElementById('fix-vi').value.trim();
+        if(!rawVi) return alert("Vui lòng điền nghĩa dịch!");
+
+        let cleanVi = rawVi.replace(/"xuống dòng"/gi, "\n").replace(/xuống dòng/gi, "\n");
+        let meanings = cleanVi.split('\n').map(m => m.trim()).filter(m => m.length > 0);
+
+        if(meanings.length !== dbError.length) {
+            return alert(`Số lượng nghĩa (${meanings.length}) không khớp với số từ lỗi dịch (${dbError.length})!`);
+        }
+
+        for(let i = 0; i < dbError.length; i++) {
+            dbMain.push({ en: dbError[i], vi: meanings[i] });
+        }
+
+        dbError = []; 
+        saveToStorage();
+        refreshUI();
+        switchTab('study');
+        alert("Đã cập nhật dữ liệu thành công!");
+    }
+
+    // --- CÁC HÀM TIỆN ÍCH BỔ TRỢ ---
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('dbMain', JSON.stringify(dbMain));
+        localStorage.setItem('dbForgot', JSON.stringify(dbForgot));
+        localStorage.setItem('dbError', JSON.stringify(dbError));
+    }
+
+    function refreshUI() {
+        document.getElementById('err-badge').innerText = dbError.length;
+        document.getElementById('total-words').innerText = dbMain.length;
+        
+        let preview = document.getElementById('main-list-preview');
+        if(dbMain.length === 0) {
+            preview.innerHTML = "<span style='color:#ccc'>Danh sách trống</span>";
+        } else {
+            preview.innerHTML = dbMain.map(item => `<div class="list-item"><span><b>${item.en}</b>: ${item.vi}</span></div>`).join('');
+        }
+    }
+</script>
+</body>
+</html>
